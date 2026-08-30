@@ -5,6 +5,26 @@ export interface ArticleAuthor {
   username: string
 }
 
+export interface Category {
+  id: number
+  name: string
+  slug: string
+}
+
+export interface Tag {
+  id: number
+  name: string
+  slug: string
+}
+
+export interface CategoryWithCount extends Category {
+  articleCount: number
+}
+
+export interface TagWithCount extends Tag {
+  articleCount: number
+}
+
 export interface Article {
   id: number
   title: string
@@ -14,6 +34,8 @@ export interface Article {
   status: ArticleStatus
   authorId: number
   author: ArticleAuthor
+  category: Category | null
+  tags: Tag[]
   createdAt: string
   updatedAt: string
 }
@@ -33,6 +55,8 @@ export interface ArticleListData {
 export interface ArticleQuery {
   page?: number
   pageSize?: number
+  categoryId?: number
+  tag?: string
 }
 
 export interface ArticleInput {
@@ -41,4 +65,6 @@ export interface ArticleInput {
   content: string
   coverImage?: string
   status?: ArticleStatus
+  categoryId?: number | null
+  tags?: string[]
 }

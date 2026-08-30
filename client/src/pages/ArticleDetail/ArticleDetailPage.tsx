@@ -99,6 +99,28 @@ export function ArticleDetailPage() {
         )}
       </div>
 
+      {(article.category || article.tags.length > 0) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {article.category && (
+            <Link
+              to={`/?categoryId=${article.category.id}`}
+              className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600 hover:bg-gray-200"
+            >
+              {article.category.name}
+            </Link>
+          )}
+          {article.tags.map((tag) => (
+            <Link
+              key={tag.id}
+              to={`/?tag=${encodeURIComponent(tag.name)}`}
+              className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600 hover:bg-gray-200"
+            >
+              #{tag.name}
+            </Link>
+          ))}
+        </div>
+      )}
+
       {isOwner && (
         <div className="mt-4 flex gap-3">
           <Link
