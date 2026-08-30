@@ -1,3 +1,5 @@
 dist
 node_modules
 package-lock.json
+# Tailwind v4 的 @import/@plugin 语句末尾分号是必需语法，Prettier no-semi 会误删导致样式丢失
+src/index.css
