@@ -1,6 +1,104 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* 设计 Token：编辑出版物风格（参考 fenx.work 的视觉语言，非复制）
+   白底近黑、衬线标题、hairline 分隔线、克制的砖红强调色 */
+@theme {
+  /* 字体 */
+  --font-body: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-heading: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
+
+  /* 颜色 */
+  --color-background: #fdfdfb;
+  --color-text: #1c1c1a;
+  --color-muted: #6e6e6a;
+  --color-faint: #a0a09b;
+  --color-border: #e8e8e3;
+  --color-accent: #9a3d1e;
+
+  /* 字号 + 行高（正文字号偏大、行高宽松，阅读优先） */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.6;
+  --text-article: 1.0625rem;
+  --text-article--line-height: 1.85;
+
+  /* 圆角：整体接近直角，仅做轻微软化 */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-body text-text antialiased;
+  }
+
+  ::selection {
+    background-color: #e9d9d0;
+  }
+}
+
+/* 文章正文（详情页 MarkdownRenderer 与编辑器共用，保证所见即所得一致） */
+.article-prose {
+  --tw-prose-body: #2a2a27;
+  --tw-prose-headings: #1c1c1a;
+  --tw-prose-lead: #6e6e6a;
+  --tw-prose-links: #1c1c1a;
+  --tw-prose-bold: #1c1c1a;
+  --tw-prose-counters: #a0a09b;
+  --tw-prose-bullets: #a0a09b;
+  --tw-prose-hr: #e8e8e3;
+  --tw-prose-quotes: #6e6e6a;
+  --tw-prose-quote-borders: #9a3d1e;
+  --tw-prose-captions: #a0a09b;
+  --tw-prose-code: #1c1c1a;
+  --tw-prose-pre-code: #2a2a27;
+  --tw-prose-pre-bg: #f6f6f3;
+  --tw-prose-th-borders: #e8e8e3;
+  --tw-prose-td-borders: #e8e8e3;
+}
+
+/* 正文字号 / 行高（prose 默认 1rem/1.7 偏紧，覆盖为出版物尺度） */
+.article-prose p,
+.article-prose li {
+  font-size: 1.0625rem;
+  line-height: 1.85;
+}
+
+.article-prose h2,
+.article-prose h3,
+.article-prose h4 {
+  font-family: var(--font-heading);
+  letter-spacing: 0.01em;
+}
+
+/* 引用：左侧砖红细线 + 灰文本，无背景块 */
+.article-prose blockquote {
+  font-style: normal;
+  padding-left: 1.25rem;
+  border-left: 2px solid #9a3d1e;
+}
+
+/* 链接：正文色 + 下划线，hover 变强调色 */
+.article-prose a {
+  text-decoration: underline;
+  text-decoration-color: #c9c9c2;
+  text-underline-offset: 3px;
+}
+.article-prose a:hover {
+  color: #9a3d1e;
+  text-decoration-color: #9a3d1e;
+}
+
+/* 代码块 / 表格：窄屏横向滚动，避免撑破阅读栏宽 */
+.article-prose pre {
+  overflow-x: auto;
+}
+
+.article-prose table {
+  display: block;
+  overflow-x: auto;
+}
+
 /* Tiptap 编辑器（WYSIWYG）基础样式 */
 .tiptap-editor .ProseMirror {
   min-height: 20rem;
@@ -22,7 +120,7 @@
 }
 .tiptap-editor .ProseMirror th,
 .tiptap-editor .ProseMirror td {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e8e8e3;
   padding: 0.25rem 0.5rem;
 }
 .tiptap-editor .ProseMirror th {

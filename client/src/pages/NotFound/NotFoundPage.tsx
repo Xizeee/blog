@@ -2,17 +2,17 @@ import { Link } from 'react-router-dom'
 
 export function NotFoundPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h1 className="text-6xl font-bold text-gray-900">404</h1>
-        <p className="mt-4 text-gray-500">页面不存在</p>
-        <Link
-          to="/"
-          className="mt-6 inline-block rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
-        >
-          返回首页
-        </Link>
-      </div>
-    </main>
+    <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-24 text-center sm:px-6">
+      <p className="font-mono text-meta text-faint">404</p>
+      <h1 className="mt-2 font-heading text-2xl font-bold tracking-tight text-text">
+        页面不存在
+      </h1>
+      <Link
+        to="/"
+        className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-text"
+      >
+        返回首页
+      </Link>
+    </div>
   )
 }

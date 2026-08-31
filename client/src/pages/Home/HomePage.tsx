@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ArticleCard } from '../../components/Article/ArticleCard'
 import { Pagination } from '../../components/Article/Pagination'
 import { useDebounce } from '../../hooks/useDebounce'
@@ -15,10 +15,11 @@ import type {
 const PAGE_SIZE = 10
 const SEARCH_DEBOUNCE_MS = 300
 
-function chipClass(active: boolean): string {
+// 筛选文字链接：当前项正文色 + 下划线，其余 muted
+function filterLinkClass(active: boolean): string {
   return active
-    ? 'rounded-full bg-gray-900 px-3 py-1 text-xs text-white'
-    : 'rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 hover:border-gray-400'
+    ? 'text-sm text-text underline decoration-accent decoration-2 underline-offset-4'
+    : 'text-sm text-muted hover:text-text'
 }
 
 // 首页：公开文章列表（已发布）+ 关键词搜索（标题/摘要）+ 分类/标签筛选 + 分页
@@ -26,6 +27,7 @@ function chipClass(active: boolean): string {
 export function HomePage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
 
   const categoryId = searchParams.get('categoryId') ?? ''
   const tag = searchParams.get('tag') ?? ''
@@ -82,6 +84,13 @@ export function HomePage() {
     }
   }, [page, categoryId, tag, keyword])
 
+  // 顶栏「分类 / 标签」链接带 #taxonomy 锚点：滚动到筛选区
+  useEffect(() => {
+    if (location.hash === '#taxonomy') {
+      document.getElementById('taxonomy')?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [location.hash])
+
   // 写入搜索词：保留现有筛选（隐含重置页码）
   function applyKeyword(nextKeyword: string): void {
     const trimmed = nextKeyword.trim()
@@ -119,159 +128,169 @@ export function HomePage() {
   const hasCondition = Boolean(categoryId || tag || keyword)
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <Link to="/" className="text-lg font-bold text-gray-900">
-            个人博客
-          </Link>
-          <nav className="flex items-center gap-4 text-sm">
-            {isAuthenticated ? (
-              <>
-                <Link to="/write" className="rounded-md bg-gray-900 px-3 py-1.5 text-white hover:bg-gray-700">
-                  写文章
-                </Link>
-                <Link to="/my/articles" className="text-gray-700 hover:text-gray-900">
-                  我的文章
-                </Link>
-                <Link to="/account" className="text-gray-700 hover:text-gray-900">
-                  我的账户
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link to="/login" className="text-gray-700 hover:text-gray-900">
-                  登录
-                </Link>
-                <Link to="/register" className="text-gray-700 hover:text-gray-900">
-                  注册
-                </Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-10">
+        <p className="text-meta text-faint">Latest</p>
+        <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-text sm:text-4xl">
+          最新文章
+        </h1>
+        {!isAuthenticated && (
+          <p className="mt-3 text-sm text-muted">
+            <Link to="/login" className="text-text underline underline-offset-4">
+              登录
+            </Link>
+            后即可发布自己的文章
+          </p>
+        )}
+      </div>
 
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6 flex items-center gap-2">
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') applyKeyword(searchInput)
+      {/* 搜索：底线式输入，无框无圆角 */}
+      <div className="mb-6 flex items-center gap-3 border-b border-border pb-2">
+        <span aria-hidden="true" className="text-sm text-faint">
+          搜索
+        </span>
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') applyKeyword(searchInput)
+          }}
+          maxLength={100}
+          placeholder="文章标题或摘要"
+          aria-label="搜索文章"
+          className="w-full bg-transparent text-sm text-text placeholder:text-faint focus:outline-none"
+        />
+        {searchInput && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchInput('')
+              applyKeyword('')
             }}
-            maxLength={100}
-            placeholder="搜索文章标题或摘要，回车立即搜索"
-            aria-label="搜索文章"
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
-          />
-          {searchInput && (
+            className="shrink-0 text-sm text-faint hover:text-text"
+          >
+            清空
+          </button>
+        )}
+      </div>
+
+      {/* 筛选：文字链接，克制的分组小标题 */}
+      {(categories.length > 0 || tags.length > 0) && (
+        <div id="taxonomy" className="mb-10 space-y-3 scroll-mt-16">
+          {categories.length > 0 && (
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="w-8 shrink-0 text-meta text-faint">分类</span>
+              <button type="button" onClick={() => updateFilter('', tag)} className={filterLinkClass(!categoryId)}>
+                全部
+              </button>
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() =>
+                    updateFilter(categoryId === String(category.id) ? '' : String(category.id), tag)
+                  }
+                  className={filterLinkClass(categoryId === String(category.id))}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="w-8 shrink-0 text-meta text-faint">标签</span>
+              <button
+                type="button"
+                onClick={() => updateFilter(categoryId, '')}
+                className={filterLinkClass(!tag)}
+              >
+                全部
+              </button>
+              {tags.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => updateFilter(categoryId, tag === item.name ? '' : item.name)}
+                  className={filterLinkClass(tag === item.name)}
+                >
+                  #{item.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {hasCondition && (
+        <p className="mb-6 text-meta text-faint">
+          当前筛选：
+          {keyword ? `「${keyword}」` : ''}
+          {keyword && activeCategory ? ' · ' : ''}
+          {activeCategory ? `分类「${activeCategory.name}」` : ''}
+          {(keyword || activeCategory) && tag ? ' · ' : ''}
+          {tag ? `标签「${tag}」` : ''}
+        </p>
+      )}
+
+      {error && <p className="text-center text-sm text-accent">{error}</p>}
+
+      {!error && !data && (
+        <div className="divide-y divide-border border-t border-border">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-3 py-8">
+              <div className="h-6 w-2/3 animate-pulse rounded-sm bg-border" />
+              <div className="h-4 w-5/6 animate-pulse rounded-sm bg-border" />
+              <div className="h-3 w-1/3 animate-pulse rounded-sm bg-border" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {data && data.items.length === 0 && (
+        <div className="border-t border-border py-24 text-center">
+          <p className="font-heading text-lg text-text">
+            {hasCondition ? '没有找到相关文章' : '还没有文章'}
+          </p>
+          {hasCondition ? (
             <button
               type="button"
               onClick={() => {
                 setSearchInput('')
-                applyKeyword('')
+                setSearchParams({}, { preventScrollReset: true })
               }}
-              className="shrink-0 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-500 hover:bg-gray-100"
+              className="mt-3 text-sm text-muted underline underline-offset-4 hover:text-text"
             >
-              清空
+              清除全部筛选
             </button>
+          ) : (
+            <p className="mt-2 text-sm text-faint">登录后写下第一篇吧</p>
           )}
         </div>
+      )}
 
-        {(categories.length > 0 || tags.length > 0) && (
-          <div className="mb-6 space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-            {categories.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-gray-400">分类</span>
-                <button type="button" onClick={() => updateFilter('', tag)} className={chipClass(!categoryId)}>
-                  全部
-                </button>
-                {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() =>
-                      updateFilter(categoryId === String(category.id) ? '' : String(category.id), tag)
-                    }
-                    className={chipClass(categoryId === String(category.id))}
-                  >
-                    {category.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {tags.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-gray-400">标签</span>
-                <button
-                  type="button"
-                  onClick={() => updateFilter(categoryId, '')}
-                  className={chipClass(!tag)}
-                >
-                  全部
-                </button>
-                {tags.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => updateFilter(categoryId, tag === item.name ? '' : item.name)}
-                    className={chipClass(tag === item.name)}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {hasCondition && (
-          <p className="mb-4 text-sm text-gray-500">
-            筛选：
-            {keyword ? `「${keyword}」` : ''}
-            {keyword && activeCategory ? ' · ' : ''}
-            {activeCategory ? `分类「${activeCategory.name}」` : ''}
-            {(keyword || activeCategory) && tag ? ' · ' : ''}
-            {tag ? `标签「${tag}」` : ''}
-          </p>
-        )}
-
-        {error && <p className="text-center text-sm text-red-600">{error}</p>}
-
-        {!error && !data && (
-          <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-lg border border-gray-200 bg-white" />
-            ))}
-          </div>
-        )}
-
-        {data && data.items.length === 0 && (
-          <p className="py-20 text-center text-sm text-gray-400">
-            {hasCondition ? '没有找到相关文章' : '还没有文章，快来写第一篇吧'}
-          </p>
-        )}
-
-        {data && data.items.length > 0 && (
-          <div className="space-y-4">
-            {data.items.map((article) => (
-              <ArticleCard key={article.id} article={article} />
-            ))}
-          </div>
-        )}
-
-        {data && (
-          <div className="mt-8">
-            <Pagination
-              page={data.pagination.page}
-              totalPages={data.pagination.totalPages}
-              onChange={updatePage}
+      {data && data.items.length > 0 && (
+        <div className="border-t border-border">
+          {data.items.map((article, i) => (
+            <ArticleCard
+              key={article.id}
+              article={article}
+              index={(page - 1) * PAGE_SIZE + i + 1}
             />
-          </div>
-        )}
-      </main>
+          ))}
+        </div>
+      )}
+
+      {data && (
+        <div className="mt-10">
+          <Pagination
+            page={data.pagination.page}
+            totalPages={data.pagination.totalPages}
+            onChange={updatePage}
+          />
+        </div>
+      )}
     </div>
   )
 }

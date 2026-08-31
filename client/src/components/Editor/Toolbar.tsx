@@ -46,14 +46,14 @@ export function Toolbar({ onFormat }: ToolbarProps) {
   )
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-200 bg-gray-50 px-2 py-1">
+    <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-background px-2 py-1">
       {FORMAT_BUTTONS.map((btn) => (
         <button
           key={btn.type}
           type="button"
           onClick={handleClick(btn.type)}
           title={btn.title}
-          className={`min-w-[1.5rem] rounded px-1.5 py-1 text-xs text-gray-600 transition hover:bg-gray-200 hover:text-gray-900 ${btn.className ?? ''}`}
+          className={`min-w-[1.5rem] rounded-sm px-1.5 py-1 text-xs text-muted transition hover:bg-border hover:text-text ${btn.className ?? ''}`}
         >
           {btn.label}
         </button>

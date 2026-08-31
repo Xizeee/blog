@@ -12,19 +12,19 @@ export function AccountPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-sm rounded-lg bg-white p-8 shadow-sm">
-        <h1 className="text-center text-2xl font-bold text-gray-900">我的账户</h1>
+    <div className="mx-auto flex max-w-sm flex-col justify-center px-4 py-16 sm:py-24">
+      <div className="w-full">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-text">我的账户</h1>
 
         {user && (
-          <dl className="mt-8 space-y-3 text-sm">
+          <dl className="mt-8 space-y-4 border-t border-border pt-6 text-sm">
             <div className="flex justify-between">
-              <dt className="text-gray-500">用户名</dt>
-              <dd className="text-gray-900">{user.username}</dd>
+              <dt className="text-muted">用户名</dt>
+              <dd className="text-text">{user.username}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-gray-500">角色</dt>
-              <dd className="text-gray-900">{user.role}</dd>
+              <dt className="text-muted">角色</dt>
+              <dd className="text-text">{user.role}</dd>
             </div>
           </dl>
         )}
@@ -32,11 +32,11 @@ export function AccountPage() {
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-8 w-full rounded-md border border-gray-300 py-2 text-sm text-gray-700 hover:bg-gray-100"
+          className="mt-8 w-full rounded-sm border border-border py-2 text-sm text-muted hover:border-text hover:text-text"
         >
           退出登录
         </button>
       </div>
-    </main>
+    </div>
   )
 }

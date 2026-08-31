@@ -174,21 +174,29 @@ export function ArticleEditPage() {
   }
 
   if (loading) {
-    return <main className="mx-auto max-w-3xl px-4 py-8 text-sm text-gray-400">加载中...</main>
+    return <div className="mx-auto max-w-3xl px-4 py-12 text-sm text-faint sm:px-6">加载中...</div>
   }
 
+  const inputClass =
+    'w-full rounded-sm border border-border bg-background px-3 py-2 text-sm text-text placeholder:text-faint focus:border-text focus:outline-none'
+  const labelClass = 'mb-1.5 block text-meta font-medium tracking-wide text-muted'
+
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">{isEdit ? '编辑文章' : '写文章'}</h1>
-        <Link to={isEdit ? `/articles/${id}` : '/'} className="text-sm text-gray-500 underline">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-8 flex items-center justify-between">
+        <p className="text-meta text-faint">{isEdit ? 'Edit' : 'Write'}</p>
+        <Link
+          to={isEdit ? `/articles/${id}` : '/'}
+          className="text-sm text-muted underline underline-offset-4 hover:text-text"
+        >
           取消
         </Link>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-6">
+        {/* 标题：衬线大字、底线式输入（编辑器场景，弱化边框） */}
         <div>
-          <label htmlFor="title" className="mb-1 block text-sm font-medium text-gray-700">
+          <label htmlFor="title" className="sr-only">
             标题
           </label>
           <input
@@ -198,12 +206,12 @@ export function ArticleEditPage() {
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
             placeholder="文章标题"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+            className="w-full border-b border-border bg-transparent pb-2 font-heading text-2xl font-bold tracking-tight text-text placeholder:text-faint focus:border-text focus:outline-none sm:text-3xl"
           />
         </div>
 
         <div>
-          <label htmlFor="summary" className="mb-1 block text-sm font-medium text-gray-700">
+          <label htmlFor="summary" className={labelClass}>
             摘要（选填）
           </label>
           <textarea
@@ -213,12 +221,12 @@ export function ArticleEditPage() {
             maxLength={500}
             rows={2}
             placeholder="文章摘要，最多 500 字"
-            className="w-full resize-y rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+            className={`${inputClass} resize-y`}
           />
         </div>
 
         <div>
-          <label htmlFor="coverImage" className="mb-1 block text-sm font-medium text-gray-700">
+          <label htmlFor="coverImage" className={labelClass}>
             封面图（选填，可上传本地图片或填写 URL）
           </label>
           {coverImage && (
@@ -227,7 +235,7 @@ export function ArticleEditPage() {
               <img
                 src={coverImage}
                 alt="封面预览"
-                className="h-40 w-full rounded-md border border-gray-200 object-cover"
+                className="h-40 w-full rounded-sm border border-border object-cover"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none'
                 }}
@@ -236,7 +244,7 @@ export function ArticleEditPage() {
                 type="button"
                 onClick={() => setCoverImage('')}
                 disabled={uploading}
-                className="absolute top-2 right-2 rounded-md bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-50"
+                className="absolute top-2 right-2 rounded-sm bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 移除
               </button>
@@ -250,10 +258,10 @@ export function ArticleEditPage() {
               onChange={(e) => setCoverImage(e.target.value)}
               disabled={uploading}
               placeholder="https://example.com/cover.jpg"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50"
+              className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-50`}
             />
             <label
-              className={`shrink-0 cursor-pointer rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 ${
+              className={`shrink-0 cursor-pointer rounded-sm border border-border px-3 py-2 text-sm text-muted hover:border-text hover:text-text ${
                 uploading ? 'pointer-events-none opacity-50' : ''
               }`}
             >
@@ -274,15 +282,10 @@ export function ArticleEditPage() {
         </div>
 
         <div>
-          <label htmlFor="categoryId" className="mb-1 block text-sm font-medium text-gray-700">
+          <label htmlFor="categoryId" className={labelClass}>
             分类（选填）
           </label>
-          <select
-            id="categoryId"
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
-          >
+          <select id="categoryId" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
             <option value="">不设置分类</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
@@ -293,7 +296,7 @@ export function ArticleEditPage() {
         </div>
 
         <div>
-          <label htmlFor="tagInput" className="mb-1 block text-sm font-medium text-gray-700">
+          <label htmlFor="tagInput" className={labelClass}>
             标签（选填，最多 {MAX_TAGS} 个）
           </label>
           {tags.length > 0 && (
@@ -303,7 +306,7 @@ export function ArticleEditPage() {
                   key={tag}
                   type="button"
                   onClick={() => setTags(tags.filter((t) => t !== tag))}
-                  className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-700 hover:bg-gray-200"
+                  className="rounded-sm border border-border px-2 py-0.5 text-meta text-muted hover:border-text hover:text-text"
                 >
                   {tag} ×
                 </button>
@@ -325,23 +328,23 @@ export function ArticleEditPage() {
             }}
             maxLength={MAX_TAG_NAME_LENGTH}
             placeholder="输入标签名后回车添加"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">正文（Markdown）</label>
+          <label className={labelClass}>正文</label>
           <MarkdownEditor value={content} onChange={setContent} />
         </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-accent">{error}</p>}
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 border-t border-border pt-6">
           <button
             type="button"
             onClick={() => handleSubmit('PUBLISHED')}
             disabled={submitting}
-            className="rounded-md bg-gray-900 px-5 py-2 text-sm text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-sm bg-text px-5 py-2 text-sm text-background hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? '保存中...' : '发布'}
           </button>
@@ -349,12 +352,12 @@ export function ArticleEditPage() {
             type="button"
             onClick={() => handleSubmit('DRAFT')}
             disabled={submitting}
-            className="rounded-md border border-gray-300 px-5 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-sm border border-border px-5 py-2 text-sm text-muted hover:border-text hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
           >
             存为草稿
           </button>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

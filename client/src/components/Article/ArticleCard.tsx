@@ -1,41 +1,51 @@
 import { Link } from 'react-router-dom'
 import type { Article } from '../../types/article'
-import { formatTime } from '../../utils/markdown'
+import { formatDate, readingMinutes } from '../../utils/markdown'
 
 interface ArticleCardProps {
   article: Article
+  // 列表内序号（编辑出版物风格的条目编号）
+  index: number
 }
 
-// 文章列表卡片：标题 + 摘要 + 分类/标签 + 作者 + 时间（详情入口）
-// 整卡被详情链接包裹，分类/标签渲染为纯展示徽标避免嵌套 <a>
-export function ArticleCard({ article }: ArticleCardProps) {
+// 文章列表条目：编号 + 衬线标题 + 摘要 + 元信息一行，hairline 分隔
+// 交互反馈仅标题 hover 下划线，整条无卡片、无阴影
+export function ArticleCard({ article, index }: ArticleCardProps) {
+  const number = String(index).padStart(2, '0')
+
   return (
-    <article className="rounded-lg border border-gray-200 bg-white p-5 transition hover:shadow-md">
-      <Link to={`/articles/${article.id}`} className="block">
-        <h2 className="text-lg font-semibold text-gray-900 hover:underline">
-          {article.title}
+    <article className="border-b border-border py-8">
+      <div className="flex items-baseline gap-3">
+        <span
+          aria-hidden="true"
+          className="shrink-0 font-mono text-meta text-faint tabular-nums"
+        >
+          {number}
+        </span>
+        <h2 className="font-heading text-xl leading-snug font-semibold tracking-tight text-text sm:text-2xl">
+          <Link to={`/articles/${article.id}`} className="hover:underline">
+            {article.title}
+          </Link>
         </h2>
-        {article.summary && (
-          <p className="mt-2 line-clamp-2 text-sm text-gray-500">{article.summary}</p>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-400">
-          {article.category && (
-            <span className="rounded bg-gray-100 px-2 py-0.5 text-gray-600">
-              {article.category.name}
-            </span>
-          )}
-          {article.tags.map((tag) => (
-            <span key={tag.id} className="text-gray-500">
-              #{tag.name}
-            </span>
-          ))}
-        </div>
-        <div className="mt-2 flex items-center gap-2 text-xs text-gray-400">
-          <span className="text-gray-600">{article.author.username}</span>
-          <span>·</span>
-          <span>{formatTime(article.createdAt)}</span>
-        </div>
-      </Link>
+      </div>
+
+      {article.summary && (
+        <p className="mt-2 line-clamp-2 pl-0 text-sm leading-relaxed text-muted sm:pl-9">
+          {article.summary}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-faint sm:pl-9">
+        {article.category && <span>{article.category.name}</span>}
+        {article.tags.slice(0, 3).map((tag) => (
+          <span key={tag.id}>#{tag.name}</span>
+        ))}
+        <span aria-hidden="true">·</span>
+        <span>{article.author.username}</span>
+        <span>{formatDate(article.createdAt)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{readingMinutes(article.content)} 分钟阅读</span>
+      </div>
     </article>
   )
 }

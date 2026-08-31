@@ -30,10 +30,16 @@ export function formatTime(iso: string): string {
   if (diff < day) return `${Math.floor(diff / hour)} 小时前`
   if (diff < 7 * day) return `${Math.floor(diff / day)} 天前`
 
-  const date = new Date(ts)
-  const year = date.getFullYear()
-  const sameYear = year === new Date(now).getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return sameYear ? `${month}-${d}` : `${year}-${month}-${d}`
+  return formatDate(iso)
+}
+
+// 绝对日期（编辑出版物风格，用于文章列表/详情元信息）
+export function formatDate(iso: string): string {
+  const date = new Date(iso)
+  return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日`
+}
+
+// 阅读时长估算：中文约 400 字/分钟
+export function readingMinutes(content: string): number {
+  return Math.max(1, Math.ceil(content.length / 400))
 }

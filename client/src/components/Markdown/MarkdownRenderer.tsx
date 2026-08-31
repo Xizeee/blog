@@ -7,9 +7,10 @@ interface MarkdownRendererProps {
 }
 
 // Markdown 渲染：数据库保存原文，渲染交给 react-markdown（不做任何 dangerouslySetInnerHTML）
+// article-prose 与编辑器共用同一套样式 token，保证所见即所得一致
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   return (
-    <div className="prose prose-gray max-w-none">
+    <div className="article-prose prose prose-gray max-w-none prose-headings:font-semibold prose-headings:tracking-tight">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
@@ -20,7 +21,9 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
               {children}
             </a>
           ),
-          img: ({ src, alt }) => <img src={src} alt={alt ?? ''} className="rounded-md" />,
+          img: ({ src, alt }) => (
+            <img src={src} alt={alt ?? ''} className="rounded-sm border border-border" />
+          ),
         }}
       >
         {content}

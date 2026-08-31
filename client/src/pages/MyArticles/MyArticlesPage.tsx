@@ -51,46 +51,49 @@ export function MyArticlesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">我的文章</h1>
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-8 flex items-center justify-between">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-text">我的文章</h1>
         <Link
           to="/write"
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
+          className="rounded-sm bg-text px-4 py-2 text-sm text-background hover:opacity-80"
         >
           写文章
         </Link>
       </div>
 
-      {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+      {error && <p className="mb-4 text-sm text-accent">{error}</p>}
 
-      {!error && !data && <p className="py-20 text-center text-sm text-gray-400">加载中...</p>}
+      {!error && !data && <p className="py-20 text-center text-sm text-faint">加载中...</p>}
 
       {data && data.items.length === 0 && (
-        <div className="py-20 text-center">
-          <p className="text-sm text-gray-400">还没有写过文章</p>
-          <Link to="/write" className="mt-4 inline-block text-sm text-gray-900 underline">
+        <div className="border-t border-border py-24 text-center">
+          <p className="font-heading text-lg text-text">还没有写过文章</p>
+          <Link
+            to="/write"
+            className="mt-3 inline-block text-sm text-muted underline underline-offset-4 hover:text-text"
+          >
             写第一篇文章
           </Link>
         </div>
       )}
 
       {data && data.items.length > 0 && (
-        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+        <ul className="divide-y divide-border border-t border-border">
           {data.items.map((article) => (
-            <li key={article.id} className="flex items-center gap-4 p-4">
+            <li key={article.id} className="flex items-center gap-4 py-5">
               <div className="min-w-0 flex-1">
                 <Link
                   to={`/articles/${article.id}`}
-                  className="block truncate font-medium text-gray-900 hover:underline"
+                  className="block truncate font-heading font-semibold text-text hover:underline"
                 >
                   {article.title}
                 </Link>
-                <div className="mt-1 flex items-center gap-2 text-xs text-gray-400">
+                <div className="mt-1 flex items-center gap-2 text-meta text-faint">
                   {article.status === 'DRAFT' ? (
-                    <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-yellow-700">草稿</span>
+                    <span className="rounded-sm border border-border px-1.5 py-0.5 text-muted">草稿</span>
                   ) : (
-                    <span className="rounded bg-green-100 px-1.5 py-0.5 text-green-700">已发布</span>
+                    <span>已发布</span>
                   )}
                   <span>{formatTime(article.updatedAt)}</span>
                 </div>
@@ -98,7 +101,7 @@ export function MyArticlesPage() {
               <div className="flex shrink-0 gap-2">
                 <Link
                   to={`/articles/${article.id}/edit`}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+                  className="rounded-sm border border-border px-3 py-1.5 text-sm text-muted hover:border-text hover:text-text"
                 >
                   编辑
                 </Link>
@@ -106,7 +109,7 @@ export function MyArticlesPage() {
                   type="button"
                   onClick={() => handleDelete(article.id, article.title)}
                   disabled={deletingId === article.id}
-                  className="rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-sm border border-border px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {deletingId === article.id ? '删除中...' : '删除'}
                 </button>
@@ -117,7 +120,7 @@ export function MyArticlesPage() {
       )}
 
       {data && (
-        <div className="mt-8">
+        <div className="mt-10">
           <Pagination
             page={data.pagination.page}
             totalPages={data.pagination.totalPages}
@@ -130,11 +133,11 @@ export function MyArticlesPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="text-sm text-gray-500 underline"
+          className="text-sm text-muted hover:text-text"
         >
-          返回
+          ← 返回
         </button>
       </div>
-    </main>
+    </div>
   )
 }

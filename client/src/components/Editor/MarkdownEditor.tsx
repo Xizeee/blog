@@ -180,11 +180,11 @@ export function MarkdownEditor({ value, onChange }: MarkdownEditorProps) {
   )
 
   return (
-    <div className="flex h-full flex-col rounded-md border border-gray-300">
+    <div className="flex h-full flex-col rounded-md border border-border">
       <Toolbar onFormat={handleFormat} />
       <EditorContent
         editor={editor}
-        className="tiptap-editor prose prose-gray max-w-none min-h-[20rem] flex-1 overflow-x-auto bg-white px-4 py-3 text-sm leading-6 text-gray-800 focus-within:border-gray-900"
+        className="article-prose prose prose-gray max-w-none min-h-[20rem] flex-1 overflow-x-auto bg-background px-4 py-3 text-article text-text focus-within:border-text"
         aria-label="Markdown 编辑器"
       />
     </div>

@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom'
+import { Layout } from '../components/Layout/Layout'
 import { ProtectedRoute } from '../components/router/ProtectedRoute'
 import { AccountPage } from '../pages/Account/AccountPage'
 import { ArticleDetailPage } from '../pages/ArticleDetail/ArticleDetailPage'
@@ -12,46 +13,51 @@ import { RegisterPage } from '../pages/Register/RegisterPage'
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <HomePage />,
-  },
-  {
-    path: '/login',
-    element: <LoginPage />,
-  },
-  {
-    path: '/register',
-    element: <RegisterPage />,
-  },
-  // 公开：文章详情
-  {
-    path: '/articles/:id',
-    element: <ArticleDetailPage />,
-  },
-  {
-    path: '/',
-    element: <ProtectedRoute />,
+    element: <Layout />,
     children: [
       {
-        path: 'account',
-        element: <AccountPage />,
-      },
-      // 需要登录：写文章 / 编辑文章 / 我的文章
-      {
-        path: 'write',
-        element: <ArticleEditPage />,
+        index: true,
+        element: <HomePage />,
       },
       {
-        path: 'articles/:id/edit',
-        element: <ArticleEditPage />,
+        path: 'login',
+        element: <LoginPage />,
       },
       {
-        path: 'my/articles',
-        element: <MyArticlesPage />,
+        path: 'register',
+        element: <RegisterPage />,
+      },
+      // 公开：文章详情
+      {
+        path: 'articles/:id',
+        element: <ArticleDetailPage />,
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: 'account',
+            element: <AccountPage />,
+          },
+          // 需要登录：写文章 / 编辑文章 / 我的文章
+          {
+            path: 'write',
+            element: <ArticleEditPage />,
+          },
+          {
+            path: 'articles/:id/edit',
+            element: <ArticleEditPage />,
+          },
+          {
+            path: 'my/articles',
+            element: <MyArticlesPage />,
+          },
+        ],
+      },
+      {
+        path: '*',
+        element: <NotFoundPage />,
       },
     ],
-  },
-  {
-    path: '*',
-    element: <NotFoundPage />,
   },
 ])
