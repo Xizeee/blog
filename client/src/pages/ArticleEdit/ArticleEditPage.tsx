@@ -4,11 +4,14 @@ import { MarkdownEditor } from '../../components/Editor/MarkdownEditor'
 import { createArticle, getArticle, updateArticle } from '../../services/article'
 import { getApiErrorMessage } from '../../services/article'
 import { getCategories } from '../../services/taxonomy'
+import { uploadImage } from '../../services/upload'
 import { useAuthStore } from '../../stores/auth.store'
 import type { ArticleStatus, CategoryWithCount } from '../../types/article'
 
 const MAX_TAGS = 10
 const MAX_TAG_NAME_LENGTH = 50
+const MAX_COVER_SIZE = 5 * 1024 * 1024 // 5MB，与后端限制一致
+const COVER_ACCEPT = 'image/jpeg,image/png,image/gif,image/webp'
 
 // 写文章 / 编辑文章共用页面：有 id 参数时为编辑模式（仅作者本人，后端负责校验）
 // 状态由提交按钮决定（发布 / 存为草稿），编辑时可在两种状态间切换
@@ -29,6 +32,7 @@ export function ArticleEditPage() {
   const [tagInput, setTagInput] = useState('')
   const [loading, setLoading] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -112,6 +116,30 @@ export function ArticleEditPage() {
     }
   }
 
+  // 选择本地图片上传：成功后回填 URL；前端校验仅为体验，后端仍强校验
+  async function handleCoverFileChange(file: File | undefined): Promise<void> {
+    if (!file || uploading) return
+    if (!COVER_ACCEPT.includes(file.type)) {
+      setError('只支持 jpg / png / gif / webp 图片')
+      return
+    }
+    if (file.size > MAX_COVER_SIZE) {
+      setError('图片大小不能超过 5MB')
+      return
+    }
+
+    setError('')
+    setUploading(true)
+    try {
+      const url = await uploadImage(file)
+      setCoverImage(url)
+    } catch (err) {
+      setError(getApiErrorMessage(err, '上传失败，请稍后重试'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
   async function handleSubmit(publishStatus: ArticleStatus) {
     if (submitting) return
     const message = validate()
@@ -126,7 +154,8 @@ export function ArticleEditPage() {
       const input = {
         title: title.trim(),
         summary: summary.trim() || undefined,
-        coverImage: coverImage.trim() || undefined,
+        // 空字符串统一传 null：编辑时表示清除封面，创建时表示不设置
+        coverImage: coverImage.trim() || null,
         content,
         status: publishStatus,
         categoryId: categoryId ? Number(categoryId) : null,
@@ -190,16 +219,58 @@ export function ArticleEditPage() {
 
         <div>
           <label htmlFor="coverImage" className="mb-1 block text-sm font-medium text-gray-700">
-            封面图 URL（选填）
+            封面图（选填，可上传本地图片或填写 URL）
           </label>
-          <input
-            id="coverImage"
-            type="url"
-            value={coverImage}
-            onChange={(e) => setCoverImage(e.target.value)}
-            placeholder="https://example.com/cover.jpg"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
-          />
+          {coverImage && (
+            <div className="relative mb-2">
+              {/* 预览加载失败时隐藏，保留 URL 输入内容由提交校验兜底 */}
+              <img
+                src={coverImage}
+                alt="封面预览"
+                className="h-40 w-full rounded-md border border-gray-200 object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setCoverImage('')}
+                disabled={uploading}
+                className="absolute top-2 right-2 rounded-md bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/80 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                移除
+              </button>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <input
+              id="coverImage"
+              type="url"
+              value={coverImage}
+              onChange={(e) => setCoverImage(e.target.value)}
+              disabled={uploading}
+              placeholder="https://example.com/cover.jpg"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50"
+            />
+            <label
+              className={`shrink-0 cursor-pointer rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 ${
+                uploading ? 'pointer-events-none opacity-50' : ''
+              }`}
+            >
+              {uploading ? '上传中...' : '上传图片'}
+              <input
+                type="file"
+                accept={COVER_ACCEPT}
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => {
+                  void handleCoverFileChange(e.target.files?.[0])
+                  // 允许再次选择同一文件触发替换
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
         </div>
 
         <div>

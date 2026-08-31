@@ -64,7 +64,8 @@ export interface ArticleInput {
   title: string
   summary?: string
   content: string
-  coverImage?: string
+  // null 表示清除封面（编辑时）
+  coverImage?: string | null
   status?: ArticleStatus
   categoryId?: number | null
   tags?: string[]

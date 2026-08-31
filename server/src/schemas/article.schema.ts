@@ -27,7 +27,8 @@ export const createArticleSchema = z.object({
   title: z.string().trim().min(1, '标题不能为空').max(200, '标题最多 200 字'),
   summary: z.string().trim().max(500, '摘要最多 500 字').optional(),
   content: z.string().min(1, '内容不能为空'),
-  coverImage: z.url('封面图必须是合法 URL').optional(),
+  // null 表示清除封面（仅编辑时有效；创建时等价于不设置）
+  coverImage: z.url('封面图必须是合法 URL').nullable().optional(),
   status: statusEnum.optional().default('PUBLISHED'),
   categoryId: categoryIdSchema.optional(),
   tags: tagNamesSchema.optional(),
@@ -38,7 +39,7 @@ export const updateArticleSchema = z
     title: z.string().trim().min(1, '标题不能为空').max(200, '标题最多 200 字').optional(),
     summary: z.string().trim().max(500, '摘要最多 500 字').optional(),
     content: z.string().min(1, '内容不能为空').optional(),
-    coverImage: z.url('封面图必须是合法 URL').optional(),
+    coverImage: z.url('封面图必须是合法 URL').nullable().optional(),
     status: statusEnum.optional(),
     categoryId: categoryIdSchema.optional(),
     tags: tagNamesSchema.optional(),

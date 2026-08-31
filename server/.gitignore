@@ -2,3 +2,6 @@ node_modules
 dist
 .env
 *.log
+# 本地上传的图片文件不入库（目录本身保留）
+uploads/*
+!uploads/.gitkeep
