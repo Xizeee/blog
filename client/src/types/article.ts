@@ -57,6 +57,7 @@ export interface ArticleQuery {
   pageSize?: number
   categoryId?: number
   tag?: string
+  keyword?: string
 }
 
 export interface ArticleInput {

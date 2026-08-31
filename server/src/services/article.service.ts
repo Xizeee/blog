@@ -114,8 +114,13 @@ function assertOwner(article: ArticleWithRelations, user: AuthUser): void {
   }
 }
 
-// 列表筛选条件：分类 + 标签（与分页独立，可任意组合）
+// 列表筛选条件：关键词（标题/摘要）+ 分类 + 标签（与分页独立，可任意组合）
+// 关键词在数据库端 LIKE 匹配，配合 skip/take 分页，不加载全量文章
 function applyQueryFilters(where: Prisma.ArticleWhereInput, query: ArticleQuery): void {
+  if (query.keyword !== undefined) {
+    const pattern = { contains: query.keyword }
+    where.OR = [{ title: pattern }, { summary: pattern }]
+  }
   if (query.categoryId !== undefined) {
     where.categoryId = BigInt(query.categoryId)
   }

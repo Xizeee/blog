@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const MAX_PAGE_SIZE = 50
 export const MAX_TAGS = 10
 export const MAX_TAG_NAME_LENGTH = 50
+export const MAX_KEYWORD_LENGTH = 100
 
 const statusEnum = z.enum(['DRAFT', 'PUBLISHED'])
 
@@ -59,6 +60,12 @@ export const articleQuerySchema = z.object({
     .trim()
     .min(1, '标签名不能为空')
     .max(MAX_TAG_NAME_LENGTH, `标签名最多 ${MAX_TAG_NAME_LENGTH} 字`)
+    .optional(),
+  keyword: z
+    .string()
+    .trim()
+    .min(1, '搜索关键词不能为空')
+    .max(MAX_KEYWORD_LENGTH, `搜索关键词最多 ${MAX_KEYWORD_LENGTH} 字`)
     .optional(),
 })
 
