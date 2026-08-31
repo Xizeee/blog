@@ -1,5 +1,17 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { applyFormat, type FormatType } from '../../utils/markdown'
+import { useCallback, useEffect } from 'react'
+import { Editor, Extension } from '@tiptap/core'
+import { EditorContent, useEditor } from '@tiptap/react'
+import { Markdown } from '@tiptap/markdown'
+import { StarterKit } from '@tiptap/starter-kit'
+import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
+import { Image } from '@tiptap/extension-image'
+import { Placeholder } from '@tiptap/extension-placeholder'
+import { Table } from '@tiptap/extension-table'
+import { TableRow } from '@tiptap/extension-table-row'
+import { TableCell } from '@tiptap/extension-table-cell'
+import { TableHeader } from '@tiptap/extension-table-header'
+import { common, createLowlight } from 'lowlight'
+import type { FormatType } from '../../utils/markdown'
 import { Toolbar } from './Toolbar'
 
 interface MarkdownEditorProps {
@@ -7,105 +19,172 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void
 }
 
-// Markdown 编辑器：受控 textarea + 格式化工具栏与快捷键（复用自笔记项目，简化为受控组件）
-export function MarkdownEditor({ value, onChange }: MarkdownEditorProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+const lowlight = createLowlight(common)
 
-  // 在下一帧恢复光标选区并聚焦（onChange 更新后 DOM 已刷新）
-  const restoreSelection = useCallback((start: number, end: number) => {
-    requestAnimationFrame(() => {
-      const t = textareaRef.current
-      if (t) {
-        t.selectionStart = start
-        t.selectionEnd = end
-        t.focus()
-      }
-    })
-  }, [])
+// 兼容旧编辑器的快捷键：Ctrl+1/2/3 标题、Ctrl+K 行内代码、Ctrl+L 链接等
+// （Tiptap 默认是 Mod-Alt-1/Mod-k 等，这里按原习惯覆盖）
+const LegacyShortcuts = Extension.create({
+  name: 'legacyShortcuts',
+  addKeyboardShortcuts() {
+    return {
+      'Mod-1': () => this.editor.commands.toggleHeading({ level: 1 }),
+      'Mod-2': () => this.editor.commands.toggleHeading({ level: 2 }),
+      'Mod-3': () => this.editor.commands.toggleHeading({ level: 3 }),
+      'Mod-k': () => this.editor.commands.toggleCode(),
+      'Mod-l': () => this.editor.commands.toggleLinkPrompt(this.editor),
+      'Mod-Shift-k': () => this.editor.commands.toggleCodeBlock(),
+      'Mod-Shift-q': () => this.editor.commands.toggleBlockquote(),
+      'Mod-Shift-u': () => this.editor.commands.toggleBulletList(),
+      'Mod-Shift-o': () => this.editor.commands.toggleOrderedList(),
+      'Mod-Shift-x': () => this.editor.commands.toggleStrike(),
+      // 列表内 Tab 保留默认嵌套行为；普通段落插入两个空格
+      Tab: () => {
+        if (this.editor.isActive('listItem')) return false
+        return this.editor.commands.insertContent('  ')
+      },
+    }
+  },
+})
 
-  // 应用 Markdown 格式化（快捷键与工具栏按钮共用入口）
-  const formatText = useCallback(
-    (type: FormatType) => {
-      const t = textareaRef.current
-      if (!t) return
-      const result = applyFormat(type, t.value, t.selectionStart, t.selectionEnd)
-      onChange(result.text)
-      restoreSelection(result.selectionStart, result.selectionEnd)
-    },
-    [onChange, restoreSelection],
-  )
+// 链接插入命令（工具栏与 Ctrl+L 共用）：选中文字就地设置链接，无选中插入占位链接
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    toggleLinkPrompt: {
+      toggleLinkPrompt: (editor: Editor) => ReturnType
+    }
+  }
+}
 
-  // 载入已有内容后聚焦
-  useEffect(() => {
-    textareaRef.current?.focus()
-  }, [])
-
-  // 快捷键：Ctrl/Cmd 组合键触发格式化；Tab 缩进、Shift+Tab 反缩进
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      const mod = e.ctrlKey || e.metaKey
-
-      if (e.key === 'Tab') {
-        e.preventDefault()
-        const t = e.currentTarget
-        const start = t.selectionStart
-        if (e.shiftKey) {
-          // 反缩进：去除光标所在行行首最多 2 个空格
-          const lineStart = t.value.lastIndexOf('\n', start - 1) + 1
-          const head = t.value.slice(lineStart, lineStart + 2)
-          const removeLen = head.startsWith('  ') ? 2 : head.startsWith(' ') ? 1 : 0
-          if (removeLen > 0) {
-            onChange(t.value.slice(0, lineStart) + t.value.slice(lineStart + removeLen))
-            restoreSelection(
-              Math.max(lineStart, start - removeLen),
-              Math.max(lineStart, start - removeLen),
-            )
+const LinkPrompt = Extension.create({
+  name: 'linkPrompt',
+  addCommands() {
+    return {
+      toggleLinkPrompt:
+        (editor: Editor) =>
+        ({ chain }) => {
+          const { empty } = editor.state.selection
+          const url = window.prompt('链接地址', 'https://')
+          if (url === null) return true
+          if (!url.trim()) {
+            return chain().focus().unsetLink().run()
           }
-        } else {
-          // 缩进：光标处插入两个空格
-          const indent = '  '
-          const end = t.selectionEnd
-          onChange(t.value.slice(0, start) + indent + t.value.slice(end))
-          restoreSelection(start + indent.length, start + indent.length)
-        }
-        return
+          if (empty) {
+            return chain()
+              .focus()
+              .insertContent({
+                type: 'text',
+                text: '链接文本',
+                marks: [{ type: 'link', attrs: { href: url.trim() } }],
+              })
+              .run()
+          }
+          return chain().focus().toggleLink({ href: url.trim() }).run()
+        },
+    }
+  },
+})
+
+// 工具栏格式命令映射
+function runFormat(editor: Editor, type: FormatType): void {
+  const chain = editor.chain().focus()
+  switch (type) {
+    case 'bold':
+      chain.toggleBold().run()
+      break
+    case 'italic':
+      chain.toggleItalic().run()
+      break
+    case 'strike':
+      chain.toggleStrike().run()
+      break
+    case 'code':
+      chain.toggleCode().run()
+      break
+    case 'h1':
+      chain.toggleHeading({ level: 1 }).run()
+      break
+    case 'h2':
+      chain.toggleHeading({ level: 2 }).run()
+      break
+    case 'h3':
+      chain.toggleHeading({ level: 3 }).run()
+      break
+    case 'quote':
+      chain.toggleBlockquote().run()
+      break
+    case 'ul':
+      chain.toggleBulletList().run()
+      break
+    case 'ol':
+      chain.toggleOrderedList().run()
+      break
+    case 'link':
+      editor.commands.toggleLinkPrompt(editor)
+      break
+    case 'image': {
+      const url = window.prompt('图片地址（可用上传功能获取 URL）', 'https://')
+      if (url && url.trim()) {
+        chain.setImage({ src: url.trim() }).run()
       }
+      break
+    }
+    case 'codeblock':
+      chain.toggleCodeBlock().run()
+      break
+    case 'table':
+      chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+      break
+  }
+}
 
-      if (!mod) return
-
-      const key = e.key.toLowerCase()
-      let type: FormatType | null = null
-      if (key === 'b') type = 'bold'
-      else if (key === 'i') type = 'italic'
-      else if (key === 'k' && !e.shiftKey) type = 'code'
-      else if (key === 'k' && e.shiftKey) type = 'codeblock'
-      else if (key === '1') type = 'h1'
-      else if (key === '2') type = 'h2'
-      else if (key === '3') type = 'h3'
-      else if (key === 'l') type = 'link'
-      else if (key === 'q' && e.shiftKey) type = 'quote'
-      else if (key === 'u' && e.shiftKey) type = 'ul'
-      else if (key === 'o' && e.shiftKey) type = 'ol'
-
-      if (type) {
-        e.preventDefault()
-        formatText(type)
-      }
+// Markdown 所见即所得编辑器（Tiptap + @tiptap/markdown）
+// 内容以 Markdown 存取：value 解析为富文本编辑，编辑变化序列化回 Markdown
+export function MarkdownEditor({ value, onChange }: MarkdownEditorProps) {
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        // 用 lowlight 版代码块替换默认实现，获得与详情页一致的代码高亮
+        codeBlock: false,
+      }),
+      CodeBlockLowlight.configure({ lowlight }),
+      Markdown,
+      LinkPrompt,
+      LegacyShortcuts,
+      Image.configure({ inline: false }),
+      Table,
+      TableRow,
+      TableHeader,
+      TableCell,
+      Placeholder.configure({ placeholder: '开始写作吧，支持标题、粗体、列表、引用、代码块、表格…' }),
+    ],
+    content: value,
+    contentType: 'markdown',
+    onUpdate: ({ editor: current }) => {
+      onChange(current.getMarkdown())
     },
-    [formatText, onChange, restoreSelection],
+  })
+
+  // 外部 value 变化时回填（编辑已有文章异步加载；onChange 回流时值相同自动跳过）
+  useEffect(() => {
+    if (!editor) return
+    if (value !== editor.getMarkdown()) {
+      editor.commands.setContent(value, { contentType: 'markdown', emitUpdate: false })
+    }
+  }, [value, editor])
+
+  const handleFormat = useCallback(
+    (type: FormatType) => {
+      if (editor) runFormat(editor, type)
+    },
+    [editor],
   )
 
   return (
     <div className="flex h-full flex-col rounded-md border border-gray-300">
-      <Toolbar onFormat={formatText} />
-      <textarea
-        ref={textareaRef}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={handleKeyDown}
-        spellCheck={false}
-        placeholder={'在此输入 Markdown 内容...\n支持标题、列表、引用、代码块、表格等 GFM 语法'}
-        className="min-h-[20rem] flex-1 resize-y rounded-b-md bg-white p-4 font-mono text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-300"
+      <Toolbar onFormat={handleFormat} />
+      <EditorContent
+        editor={editor}
+        className="tiptap-editor prose prose-gray max-w-none min-h-[20rem] flex-1 overflow-x-auto bg-white px-4 py-3 text-sm leading-6 text-gray-800 focus-within:border-gray-900"
         aria-label="Markdown 编辑器"
       />
     </div>
